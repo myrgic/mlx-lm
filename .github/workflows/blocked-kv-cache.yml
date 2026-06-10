@@ -1,0 +1,45 @@
+name: Blocked KV Cache
+
+# This workflow is a myrgic-fork addition, not present upstream (ml-explore/mlx-lm).
+#
+# Placement note for operator review: upstream workflows use
+# `if: github.repository == 'ml-explore/mlx-lm'` guards which make all CI a
+# no-op on this fork. Adding this file to main keeps the test running on push
+# but also increases the vendored diff against upstream. The accepted local-branch
+# pattern (vendored-upstream-integration-branch) would place this on a long-lived
+# `local` branch so main stays near-pristine vs upstream. Please decide: merge
+# to main here (accepting this single file as an explicit fork exception), or
+# retarget this PR to the `local` branch. This PR body is flagging the question
+# rather than deciding.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - 'mlx_lm/models/cache.py'
+      - 'tests/test_blocked_kv_cache.py'
+  pull_request:
+    paths:
+      - 'mlx_lm/models/cache.py'
+      - 'tests/test_blocked_kv_cache.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  blocked-kv-cache:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install mlx
+        run: pip install mlx
+      - name: Run BlockedKVCache tests
+        run: python -m pytest tests/test_blocked_kv_cache.py -v --tb=short
